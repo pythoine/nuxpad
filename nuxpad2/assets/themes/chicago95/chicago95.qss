@@ -137,7 +137,7 @@ QComboBox::drop-down {
     subcontrol-position: top right;
     width: 18px;
     background: #c0c0c0;
-    border-left: 1px solid #808080;
+    border-left: 1px solid #c0c0c0;
     border-top: 1px solid #ffffff;
     border-right: 1px solid #000000;
     border-bottom: 1px solid #000000;
@@ -295,4 +295,13 @@ QDialogButtonBox QPushButton { min-width: 70px; }
     color: #000000;
     selection-background-color: #000080;
     selection-color: #ffffff;
+}
+
+/* QInputDialog spin box owns its frame; avoid a second inner editor frame. */
+QInputDialog QSpinBox QLineEdit {
+    border: none;
+    border-radius: 0px;
+    background: transparent;
+    margin: 0px;
+    padding: 0px;
 }

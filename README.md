@@ -14,7 +14,7 @@
 
 Nuxpad 2 is a lightweight plain-text editor for Linux and Windows, built with Python and PyQt6 from one shared source. It focuses on ordinary text files, fast editing, straightforward navigation, and careful preservation of file encoding and line endings without introducing a private document format.
 
-Current release: **2.3.4**
+Current release: **2.4.0**
 
 Repository: <https://github.com/brunonlinespace/nuxpad>
 
@@ -107,6 +107,8 @@ The main editing surface also keeps the dedicated **`• List`** and **`† Symb
   - ○ Blue on Cyan
   - ○ Green on Dark Green
   - ○ Salmon on Red Brown
+  - **Next Editor Colour** — `F8`
+  - **Previous Editor Colour** — `Shift+F8`
 - **Editor Layout** — mutually exclusive radio choices
   - ○ Toolbar Top / Find Bottom — `Ctrl+1` — default
   - ○ Toolbar Top / Find In-line — `Ctrl+2`
@@ -304,6 +306,8 @@ The default interface state is **Menu Only on**, **Status Bar on**, **Word Wrap 
 | `Ctrl+Alt+Shift+S` | Status Bar |
 | `Ctrl+Alt+Shift+W` | Word Wrap |
 | `Ctrl+Alt+Shift+L` | Line Numbers |
+| `F8` | Next Editor Colour |
+| `Shift+F8` | Previous Editor Colour |
 | `Ctrl+1` | Toolbar Top / Find Bottom |
 | `Ctrl+2` | Toolbar Top / Find In-line |
 | `Ctrl+3` | Toolbar Bottom / Find Top |
@@ -344,41 +348,6 @@ Windows PowerShell:
 
 All source forms use the same Nuxpad application and theme system.
 
-## Building the Linux AppImage
-
-The Fedora AppImage builder supports native **x86_64** and **aarch64** builds and is validated on **Fedora 43 and Fedora 44**. Cross-building between architectures is intentionally unsupported.
-
-From the repository root:
-
-```bash
-chmod +x nuxpad2/packaging/fedora/build-appimage.sh
-./nuxpad2/packaging/fedora/build-appimage.sh
-```
-
-Expected outputs are written under `nuxpad2/dist/` for the current host architecture, including:
-
-```text
-nuxpad2/dist/Nuxpad-2.3.4-<arch>.AppImage
-nuxpad2/dist/Nuxpad-2.3.4-<arch>.AppImage.sha256
-nuxpad2/dist/Nuxpad-2.3.4-<arch>.build-info.txt
-nuxpad2/dist/Nuxpad-2.3.4-<arch>.build-python-lock.txt
-```
-
-The builder creates an isolated Python environment, freezes the canonical application source with PyInstaller, assembles the AppDir, validates important Qt components, performs smoke checks, and records build information.
-
-## Building the Windows portable package
-
-Nuxpad includes a PowerShell/PyInstaller helper for a self-contained **Windows x64** folder package.
-
-From the repository root:
-
-```powershell
-Set-ExecutionPolicy -Scope Process Bypass
-.\nuxpad2\windows\build-windows-portable.ps1
-```
-
-The packaging format is a portable folder plus ZIP. It does not install file associations or create application registry entries.
-
 ## Configuration
 
 Linux:
@@ -394,14 +363,6 @@ Windows:
 ```
 
 Preferences include interface layout, word wrap, line numbers, status-bar visibility, drag-and-drop behaviour, Dark/Light application theme, the Chicago95/Raleigh Retro-style toggle, the independent Editor Colours selection, display font, and print header/footer settings.
-
-## Current supported build targets
-
-- Fedora 43 — native x86_64 or aarch64 AppImage build
-- Fedora 44 — native x86_64 or aarch64 AppImage build
-- Windows 11 x64 — portable package
-
-The source tree also records planned compatibility expansion separately from these current validated build targets.
 
 ## Scope
 

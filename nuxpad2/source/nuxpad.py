@@ -5,7 +5,7 @@
 #
 # GPLv3-or-later
 #
-# Version: 2.3.4 (Kernel Modules dark-theme experiment)
+# Version: 2.4.0
 # ==============================================================================
 
 import codecs
@@ -29,7 +29,6 @@ from PyQt6.QtWidgets import (
     QAbstractItemView,
     QApplication,
     QCheckBox,
-    QComboBox,
     QDialog,
     QDialogButtonBox,
     QFileDialog,
@@ -49,7 +48,6 @@ from PyQt6.QtWidgets import (
     QPlainTextEdit,
     QTextEdit,
     QStyle,
-    QStyleFactory,
     QSizePolicy,
     QTableWidget,
     QTableWidgetItem,
@@ -58,12 +56,23 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+if __package__:
+    from .appearance import (
+        OPEN_WINDOWS, register_window, resource_path, retro_theme_resources,
+        apply_retro_theme, apply_linspectacles_theme, apply_dialog_appearance,
+        install_dialog_theme_filter, uninstall_dialog_theme_filter, ThemedComboBox,
+    )
+else:
+    from appearance import (
+        OPEN_WINDOWS, register_window, resource_path, retro_theme_resources,
+        apply_retro_theme, apply_linspectacles_theme, apply_dialog_appearance,
+        install_dialog_theme_filter, uninstall_dialog_theme_filter, ThemedComboBox,
+    )
+
 APP_NAME = "Nuxpad 2"
-APP_VERSION = "2.3.4"
+APP_VERSION = "2.4.0"
 MAX_SEARCH_MATCHES = 10_000
 MAX_FILE_SIZE = 25 * 1024 * 1024  # 25 MiB responsiveness limit
-
-KERNEL_MODULES_THEME_EXPERIMENT = True
 
 REPOSITORY_URL = "https://github.com/brunonlinespace/nuxpad"
 ISSUES_URL = "https://github.com/brunonlinespace/nuxpad/issues/new"
@@ -163,21 +172,6 @@ def shortcut_query_matches(query, shortcut_tokens_value):
     query_tokens = shortcut_tokens(query)
     return bool(query_tokens) and all(
         token in shortcut_tokens_value for token in query_tokens
-    )
-
-
-# Strong references to every open top-level editor window. This registry is
-# independent of whichever window created another one, so closing a parent or
-# intermediate window cannot cause another open document to be garbage
-# collected without receiving its normal close/save prompt.
-OPEN_WINDOWS = set()
-
-
-def register_window(window):
-    """Keep a top-level editor alive until Qt destroys that exact window."""
-    OPEN_WINDOWS.add(window)
-    window.destroyed.connect(
-        lambda _object=None, registered=window: OPEN_WINDOWS.discard(registered)
     )
 
 
@@ -363,60 +357,6 @@ def host_process_environment():
     return environment
 
 
-def appimage_theme_resources():
-    """Return AppImage QSS paths only outside the x2.0 visual experiment."""
-    if KERNEL_MODULES_THEME_EXPERIMENT:
-        return {}
-
-    appdir = os.environ.get("APPDIR")
-    if not appdir:
-        return {}
-
-    style_directory = os.path.join(
-        appdir,
-        "usr",
-        "share",
-        "nuxpad",
-        "styles",
-    )
-    resources = {
-        "dark": os.path.join(style_directory, "breeze-dark.qss"),
-        "light": os.path.join(style_directory, "breeze-light.qss"),
-    }
-    if all(os.path.isfile(path) for path in resources.values()):
-        return resources
-    return {}
-
-
-def resource_path(*parts):
-    """Return an asset path in source, portable, legacy, and AppImage layouts."""
-    candidates = []
-    appdir = os.environ.get("APPDIR")
-    script_dir = os.path.dirname(os.path.abspath(__file__))
-
-    # PyInstaller places bundled data beside the frozen script location.
-    candidates.append(os.path.join(script_dir, *parts))
-
-    # The reviewed release tree keeps one source file and one shared asset tree.
-    candidates.append(
-        os.path.normpath(os.path.join(script_dir, "..", "assets", *parts))
-    )
-
-    # Retain compatibility with the unpublished 2.3.x development layout.
-    candidates.append(os.path.join(script_dir, "nuxpad2-assets", *parts))
-
-    if appdir:
-        candidates.append(os.path.join(appdir, *parts))
-        candidates.append(
-            os.path.join(appdir, "usr", "share", "nuxpad", *parts)
-        )
-
-    for candidate in candidates:
-        if os.path.isfile(candidate):
-            return candidate
-    return candidates[0]
-
-
 def documentation_path():
     """Return the bundled/local copy of the source-root README.md."""
     source_file = Path(__file__).resolve()
@@ -449,168 +389,6 @@ def documentation_path():
             return str(candidate)
 
     return str(candidates[0]) if candidates else "README.md"
-
-
-def chicago95_theme_resources():
-    """Return the minimal Chicago95 and Raleigh resources used by Nuxpad."""
-    light_stylesheet = resource_path("themes", "chicago95", "chicago95.qss")
-    dark_stylesheet = resource_path(
-        "themes", "chicago95", "chicago95-dark.qss"
-    )
-    raleigh_attribution = resource_path(
-        "themes", "raleigh-dark", "ATTRIBUTION.md"
-    )
-    if (
-        not os.path.isfile(light_stylesheet)
-        or not os.path.isfile(dark_stylesheet)
-        or not os.path.isfile(raleigh_attribution)
-    ):
-        return {}
-
-    chicago_root = os.path.dirname(light_stylesheet)
-    raleigh_root = os.path.dirname(raleigh_attribution)
-    icon_directory = os.path.join(
-        chicago_root, "original", "icons", "actions", "16"
-    )
-    if not os.path.isdir(icon_directory):
-        return {}
-
-    return {
-        "root": chicago_root,
-        "raleigh_root": raleigh_root,
-        "stylesheets": {
-            "light": light_stylesheet,
-            "dark": dark_stylesheet,
-        },
-        "icons": icon_directory,
-    }
-
-
-def restore_original_window_appearance(window):
-    """Restore the host Qt base on one Nuxpad window only."""
-    application = QApplication.instance()
-    if application is None:
-        return
-
-    window.setStyleSheet("")
-
-    # QApplication remains host-native permanently. Reuse its owned QStyle
-    # rather than creating a short-lived replacement style object.
-    host_style = application.style()
-    if host_style is not None:
-        window.setStyle(host_style)
-
-    original_palette = application.property("nuxpad_original_palette")
-    if isinstance(original_palette, QPalette):
-        window.setPalette(QPalette(original_palette))
-    else:
-        window.setPalette(QPalette(application.palette()))
-
-    original_font = application.property("nuxpad_original_font")
-    if isinstance(original_font, QFont):
-        window.setFont(QFont(original_font))
-    else:
-        window.setFont(QFont(application.font()))
-
-
-def apply_retro_theme(window, theme, resources):
-    """Apply x1.2 Chicago95/Raleigh to one Nuxpad window, never QApplication."""
-    if not resources:
-        return
-
-    selected = theme if theme in ("dark", "light") else "dark"
-    restore_original_window_appearance(window)
-
-    # QWidget.setStyle() does not take ownership of the QStyle. Keep one
-    # Fusion style strongly referenced by this Nuxpad window for its lifetime.
-    fusion_style = getattr(window, "_nuxpad_retro_style", None)
-    if fusion_style is None:
-        fusion_style = QStyleFactory.create("Fusion")
-        if fusion_style is not None:
-            window._nuxpad_retro_style = fusion_style
-    if fusion_style is not None:
-        window.setStyle(fusion_style)
-
-    palette = QPalette()
-    if selected == "dark":
-        palette.setColor(QPalette.ColorRole.Window, QColor("#232424"))
-        palette.setColor(QPalette.ColorRole.WindowText, QColor("#ffffff"))
-        palette.setColor(QPalette.ColorRole.Base, QColor("#434444"))
-        palette.setColor(QPalette.ColorRole.AlternateBase, QColor("#333333"))
-        palette.setColor(QPalette.ColorRole.Text, QColor("#ffffff"))
-        palette.setColor(QPalette.ColorRole.Button, QColor("#232424"))
-        palette.setColor(QPalette.ColorRole.ButtonText, QColor("#ffffff"))
-        palette.setColor(QPalette.ColorRole.BrightText, QColor("#ffffff"))
-        palette.setColor(QPalette.ColorRole.Highlight, QColor("#49667f"))
-        palette.setColor(QPalette.ColorRole.HighlightedText, QColor("#ffffff"))
-        palette.setColor(QPalette.ColorRole.ToolTipBase, QColor("#12110d"))
-        palette.setColor(QPalette.ColorRole.ToolTipText, QColor("#ffffff"))
-        palette.setColor(QPalette.ColorRole.Link, QColor("#7777ff"))
-        palette.setColor(QPalette.ColorRole.LinkVisited, QColor("#cc929c"))
-        disabled = QColor("#999999")
-    else:
-        palette.setColor(QPalette.ColorRole.Window, QColor("#c0c0c0"))
-        palette.setColor(QPalette.ColorRole.WindowText, QColor("#000000"))
-        palette.setColor(QPalette.ColorRole.Base, QColor("#ffffff"))
-        palette.setColor(QPalette.ColorRole.AlternateBase, QColor("#c0c0c0"))
-        palette.setColor(QPalette.ColorRole.Text, QColor("#000000"))
-        palette.setColor(QPalette.ColorRole.Button, QColor("#c0c0c0"))
-        palette.setColor(QPalette.ColorRole.ButtonText, QColor("#000000"))
-        palette.setColor(QPalette.ColorRole.BrightText, QColor("#ffffff"))
-        palette.setColor(QPalette.ColorRole.Highlight, QColor("#000080"))
-        palette.setColor(QPalette.ColorRole.HighlightedText, QColor("#ffffff"))
-        palette.setColor(QPalette.ColorRole.ToolTipBase, QColor("#ffffe1"))
-        palette.setColor(QPalette.ColorRole.ToolTipText, QColor("#000000"))
-        palette.setColor(QPalette.ColorRole.Link, QColor("#000080"))
-        palette.setColor(QPalette.ColorRole.LinkVisited, QColor("#800080"))
-        disabled = QColor("#808080")
-
-    for role in (
-        QPalette.ColorRole.Text,
-        QPalette.ColorRole.WindowText,
-        QPalette.ColorRole.ButtonText,
-    ):
-        palette.setColor(QPalette.ColorGroup.Disabled, role, disabled)
-    window.setPalette(palette)
-
-    retro_font = QFont("MS Sans Serif", 11)
-    retro_font.setStyleHint(QFont.StyleHint.SansSerif)
-
-    stylesheet_path = resources["stylesheets"].get(selected)
-    if not stylesheet_path:
-        return
-    try:
-        stylesheet = Path(stylesheet_path).read_text(encoding="utf-8")
-    except OSError:
-        return
-
-    chicago_root = Path(resources["root"]).as_posix()
-    raleigh_root = Path(resources["raleigh_root"]).as_posix()
-    stylesheet = stylesheet.replace("__CHICAGO95_ROOT__", chicago_root)
-    stylesheet = stylesheet.replace("__RALEIGH_ROOT__", raleigh_root)
-    window.setStyleSheet(stylesheet)
-
-    # Reapply the Retro program font after the style/QSS switch. Windows can
-    # otherwise leave already-created controls on the native font until restart.
-    window.setFont(retro_font)
-
-
-def apply_kernel_modules_theme(window, theme):
-    """Apply Kernel Modules shell styling to one Nuxpad window only."""
-    if not KERNEL_MODULES_THEME_EXPERIMENT:
-        return
-
-    restore_original_window_appearance(window)
-    selected = theme if theme in ("dark", "light") else "dark"
-    stylesheet_path = resource_path("themes", f"kernel-modules-{selected}.qss")
-    try:
-        stylesheet = Path(stylesheet_path).read_text(encoding="utf-8")
-    except OSError:
-        return
-
-    # Path Inspector authority: style the top-level window, never QApplication
-    # or a native chooser.
-    window.setStyleSheet(stylesheet)
 
 
 class LineNumberArea(QWidget):
@@ -760,7 +538,13 @@ class Nuxpad(QMainWindow):
         self.search_results_truncated = False
         self.current_search_index = -1
         self.icon_bindings = []
-        self._shell_theme_apply_pending = False
+        self._restoring_ui = True
+        self._applying_shell_theme = False
+        self._closing = False
+        self._shell_theme_timer = QTimer(self)
+        self._shell_theme_timer.setSingleShot(True)
+        self._shell_theme_timer.timeout.connect(self._apply_queued_shell_theme)
+        install_dialog_theme_filter()
         self.about_details_label = None
         (
             self.config_directory,
@@ -771,39 +555,10 @@ class Nuxpad(QMainWindow):
             "nuxpad.json",
         )
 
-        self.appimage_theme_files = appimage_theme_resources()
-        self.appimage_theme_available = bool(self.appimage_theme_files)
-        self.retro_resources = chicago95_theme_resources()
+        self.retro_resources = retro_theme_resources()
         self.retro_theme_available = bool(self.retro_resources)
-        requested_theme = os.environ.get(
-            "NUXPAD_APPIMAGE_THEME",
-            "",
-        ).strip().lower()
-        self.appimage_theme_override = (
-            requested_theme
-            if requested_theme in ("dark", "light", "system")
-            else None
-        )
-
         self.load_preferences()
-        if KERNEL_MODULES_THEME_EXPERIMENT:
-            if self.retro_theme and self.retro_theme_available:
-                apply_retro_theme(
-                    self,
-                    self.application_theme,
-                    self.retro_resources,
-                )
-            else:
-                apply_kernel_modules_theme(
-                    self,
-                    self.application_theme,
-                )
-        elif self.appimage_theme_available:
-            self.apply_appimage_theme(
-                self.effective_appimage_theme(),
-                update_actions=False,
-            )
-
+        self.apply_selected_shell_theme()
         self.resize(800, 550)
         self.setMinimumSize(640, 420)
         self.setAcceptDrops(True)
@@ -813,10 +568,10 @@ class Nuxpad(QMainWindow):
         self.build_ui()
         self.bind_shortcuts()
         self.apply_preferences()
-        self.apply_native_style()
         self.update_title()
         self.update_status_counts()
         self.update_search_counter()
+        self._restoring_ui = False
 
         if initial_file:
             self.load_file(initial_file, check_changes=False)
@@ -834,14 +589,12 @@ class Nuxpad(QMainWindow):
         self.base_font_size = 11
         self.base_font_weight = "normal"
         self.base_font_slant = "roman"
-        # Shared Dark/Light choice. Kernel Modules remains the default apparatus.
+        # Shared Dark/Light choice; LinSpectacles is the modern shell.
         self.application_theme = "dark"
         self.retro_theme = False
         self.editor_colour_scheme = "nuxpad_dark"
         # Retain the old boolean only as a compatibility key for older configs.
         self.dark_editor_canvas = True
-        # Baseline AppImage preference retained but suppressed by this experiment.
-        self.appimage_theme = "dark"
         self.print_header_enabled = True
         self.print_header_left = "&F"
         self.print_header_center = ""
@@ -914,12 +667,6 @@ class Nuxpad(QMainWindow):
                 "nuxpad_light", "black_on_white", "blue_on_cyan"
             )
 
-            saved_appimage_theme = str(
-                data.get("appimage_theme", "dark")
-            ).lower()
-            if saved_appimage_theme in ("dark", "light"):
-                self.appimage_theme = saved_appimage_theme
-
             self.print_header_enabled = bool(
                 data.get("print_header_enabled", True)
             )
@@ -988,8 +735,6 @@ class Nuxpad(QMainWindow):
             "print_footer_right": self.print_footer_right,
             "print_footer_text": self.print_footer_center,
         }
-        if self.appimage_theme_available:
-            data["appimage_theme"] = self.appimage_theme
 
         temporary = None
         descriptor = None
@@ -1352,18 +1097,8 @@ class Nuxpad(QMainWindow):
         if icon.isNull():
             icon = self.style().standardIcon(fallback)
 
-        if KERNEL_MODULES_THEME_EXPERIMENT:
-            colour = "#ffffff" if self.application_theme == "dark" else "#202020"
-            return self.tint_icon(icon, QColor(colour))
-
-        if self.appimage_theme_available:
-            theme = self.effective_appimage_theme()
-            if theme == "dark":
-                return self.tint_icon(icon, QColor("#eff0f1"))
-            if theme == "light":
-                return self.tint_icon(icon, QColor("#232629"))
-
-        return icon
+        colour = "#ffffff" if self.application_theme == "dark" else "#202020"
+        return self.tint_icon(icon, QColor(colour))
 
     def bind_portable_icon(self, target, theme_name, fallback):
         """Assign an icon and remember how to rebuild it after a theme change."""
@@ -1371,7 +1106,7 @@ class Nuxpad(QMainWindow):
         self.icon_bindings.append((target, theme_name, fallback))
 
     def refresh_portable_icons(self):
-        """Rebuild all registered icons for the current AppImage theme."""
+        """Rebuild all registered icons for the current shell appearance."""
         for target, theme_name, fallback in tuple(self.icon_bindings):
             try:
                 target.setIcon(self.portable_icon(theme_name, fallback))
@@ -1560,6 +1295,25 @@ class Nuxpad(QMainWindow):
             editor_colours_menu.addAction(action)
             self.editor_colour_actions[scheme_name] = action
 
+        editor_colours_menu.addSeparator()
+        self.next_editor_colour_action = QAction("Next Editor Colour", self)
+        self.next_editor_colour_action.setShortcut(QKeySequence("F8"))
+        self.next_editor_colour_action.triggered.connect(
+            lambda: self.cycle_editor_colour_scheme(1)
+        )
+        editor_colours_menu.addAction(self.next_editor_colour_action)
+
+        self.previous_editor_colour_action = QAction(
+            "Previous Editor Colour", self
+        )
+        self.previous_editor_colour_action.setShortcut(
+            QKeySequence("Shift+F8")
+        )
+        self.previous_editor_colour_action.triggered.connect(
+            lambda: self.cycle_editor_colour_scheme(-1)
+        )
+        editor_colours_menu.addAction(self.previous_editor_colour_action)
+
         menu.addSeparator()
 
         layout_menu = menu.addMenu("Editor Layout")
@@ -1591,7 +1345,6 @@ class Nuxpad(QMainWindow):
         menu.addAction(font_action)
 
         menu.addSeparator()
-        self.appimage_dark_mode_action = None
 
         theme_menu = menu.addMenu("App Theme")
         self.application_theme_group = QActionGroup(self)
@@ -1710,10 +1463,6 @@ class Nuxpad(QMainWindow):
         self.line_numbers_action.setChecked(self.show_line_numbers)
         self.status_bar_action.setChecked(self.show_status_bar)
         self.app_menu_action.setChecked(self.use_app_menu)
-        if self.appimage_dark_mode_action is not None:
-            self.appimage_dark_mode_action.setChecked(
-                self.effective_appimage_theme() == "dark"
-            )
         for theme_name, action in self.application_theme_actions.items():
             action.setChecked(theme_name == self.application_theme)
         self.retro_theme_action.setChecked(
@@ -1786,6 +1535,18 @@ QPlainTextEdit:focus {
         self.text_area.line_number_area.update()
         self.text_area.viewport().update()
 
+    def cycle_editor_colour_scheme(self, step):
+        """Cycle through Editor Colours in menu order with wraparound."""
+        scheme_names = tuple(EDITOR_COLOUR_SCHEMES)
+        if not scheme_names:
+            return
+        try:
+            current_index = scheme_names.index(self.editor_colour_scheme)
+        except ValueError:
+            current_index = 0
+        selected = scheme_names[(current_index + step) % len(scheme_names)]
+        self.set_editor_colour_scheme(selected)
+
     def set_editor_colour_scheme(self, scheme_name):
         """Select one editor colour scheme without changing the application shell."""
         if scheme_name not in EDITOR_COLOUR_SCHEMES:
@@ -1813,53 +1574,65 @@ QPlainTextEdit:focus {
                 self.retro_resources,
             )
         else:
-            apply_kernel_modules_theme(
+            apply_linspectacles_theme(
                 self,
                 self.application_theme,
             )
 
     def _queue_shell_theme_apply(self):
-        """Apply a menu-selected shell theme only after the popup has closed."""
-        if self._shell_theme_apply_pending:
-            return
-        self._shell_theme_apply_pending = True
-        QTimer.singleShot(0, self._apply_queued_shell_theme)
+        """Queue this window independently of the menu's lifetime."""
+        if not self._closing:
+            self._shell_theme_timer.start(0)
+
+    def _queue_host_appearance_refresh(self):
+        if (not getattr(self, "_restoring_ui", True)
+                and not getattr(self, "_applying_shell_theme", True)
+                and not self._closing):
+            self._queue_shell_theme_apply()
+
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        if event.type() in (QEvent.Type.PaletteChange, QEvent.Type.StyleChange,
+                            QEvent.Type.FontChange):
+            self._queue_host_appearance_refresh()
 
     def _apply_queued_shell_theme(self):
-        """Repolish Nuxpad only when no QMenu popup is still active."""
-        popup = QApplication.activePopupWidget()
-        if isinstance(popup, QMenu):
-            QTimer.singleShot(10, self._apply_queued_shell_theme)
+        """Wait for all popup types and guard against recursive style events."""
+        if self._closing or self._applying_shell_theme:
             return
-
-        self._shell_theme_apply_pending = False
-        for window in tuple(OPEN_WINDOWS):
-            window.apply_selected_shell_theme()
-
-        self.refresh_shell_theme_state()
+        if QApplication.activePopupWidget() is not None:
+            self._shell_theme_timer.start(20)
+            return
+        self._applying_shell_theme = True
+        try:
+            self.apply_selected_shell_theme()
+            self.refresh_shell_theme_state()
+            for dialog in self.findChildren(QDialog):
+                apply_dialog_appearance(dialog, self)
+            self.apply_about_link_palette()
+        finally:
+            self._applying_shell_theme = False
 
     def refresh_shell_theme_state(self):
-        """Synchronize shared theme controls and icons across open windows."""
-        for window in tuple(OPEN_WINDOWS):
-            for theme_name, action in window.application_theme_actions.items():
-                action.blockSignals(True)
-                action.setChecked(theme_name == window.application_theme)
-                action.blockSignals(False)
+        """Refresh theme controls and existing editor styling in this window."""
+        for theme_name, action in self.application_theme_actions.items():
+            action.blockSignals(True)
+            action.setChecked(theme_name == self.application_theme)
+            action.blockSignals(False)
 
-            window.retro_theme_action.blockSignals(True)
-            window.retro_theme_action.setChecked(
-                window.retro_theme and window.retro_theme_available
-            )
-            window.retro_theme_action.blockSignals(False)
+        self.retro_theme_action.blockSignals(True)
+        self.retro_theme_action.setChecked(
+            self.retro_theme and self.retro_theme_available
+        )
+        self.retro_theme_action.blockSignals(False)
 
-            # The canvas colours remain independent, but scrollbar ownership
-            # changes with Retro, so rebuild the editor stylesheet boundary.
-            window.apply_editor_font()
-            window.apply_editor_canvas_style()
-            window.sync_toolbar_control_heights()
-            window.refresh_portable_icons()
-            window.apply_about_link_palette()
-            window.text_area.line_number_area.update()
+        # The canvas colours remain independent, but scrollbar ownership
+        # changes with Retro, so rebuild the editor stylesheet boundary.
+        self.apply_editor_font()
+        self.apply_editor_canvas_style()
+        self.sync_toolbar_control_heights()
+        self.refresh_portable_icons()
+        self.text_area.line_number_area.update()
 
     def set_application_theme(self, theme):
         """Use one Dark/Light radio choice for the active shell apparatus."""
@@ -1867,10 +1640,11 @@ QPlainTextEdit:focus {
             return
 
         for window in tuple(OPEN_WINDOWS):
-            window.application_theme = theme
+            if not window._closing:
+                window.application_theme = theme
+                window._queue_shell_theme_apply()
 
         self.save_preferences()
-        self._queue_shell_theme_apply()
 
     def toggle_retro_theme(self, checked):
         """Toggle Chicago95/Raleigh without changing the Dark/Light selection."""
@@ -1879,80 +1653,10 @@ QPlainTextEdit:focus {
 
         enabled = bool(checked)
         for window in tuple(OPEN_WINDOWS):
-            window.retro_theme = enabled
+            if not window._closing:
+                window.retro_theme = enabled
+                window._queue_shell_theme_apply()
 
-        self.save_preferences()
-        self._queue_shell_theme_apply()
-
-    def effective_appimage_theme(self):
-        """Return the explicit launch override or the saved AppImage choice."""
-        return self.appimage_theme_override or self.appimage_theme
-
-    def apply_appimage_theme(self, theme, update_actions=True):
-        """Apply an AppImage-only theme to the entire Qt application."""
-        if not self.appimage_theme_available:
-            return
-
-        application = QApplication.instance()
-        if application is None:
-            return
-
-        if theme == "system":
-            application.setStyleSheet("")
-            original_style = application.property(
-                "nuxpad_original_style"
-            )
-            restored_style = (
-                QStyleFactory.create(str(original_style))
-                if original_style
-                else None
-            )
-            if restored_style is not None:
-                application.setStyle(restored_style)
-        else:
-            stylesheet_path = self.appimage_theme_files.get(theme)
-            if not stylesheet_path:
-                return
-            try:
-                stylesheet = Path(stylesheet_path).read_text(
-                    encoding="utf-8"
-                )
-            except OSError:
-                return
-
-            fusion_style = QStyleFactory.create("Fusion")
-            if fusion_style is not None:
-                application.setStyle(fusion_style)
-            application.setStyleSheet(stylesheet)
-
-        if update_actions:
-            for window in tuple(OPEN_WINDOWS):
-                action = getattr(
-                    window,
-                    "appimage_dark_mode_action",
-                    None,
-                )
-                if action is not None:
-                    action.blockSignals(True)
-                    action.setChecked(theme == "dark")
-                    action.blockSignals(False)
-                window.refresh_portable_icons()
-
-    def toggle_appimage_dark_mode(self, checked):
-        """Switch every open AppImage window between dark and light QSS."""
-        if not self.appimage_theme_available:
-            return
-
-        selected_theme = "dark" if checked else "light"
-
-        # A direct menu choice takes precedence over a one-launch environment
-        # or command-line override.
-        os.environ.pop("NUXPAD_APPIMAGE_THEME", None)
-        for window in tuple(OPEN_WINDOWS):
-            window.appimage_theme = selected_theme
-            window.appimage_theme_override = None
-
-        self.apply_appimage_theme(selected_theme)
         self.save_preferences()
 
     def apply_editor_font(self):
@@ -2610,14 +2314,6 @@ QPlainTextEdit:focus {
 
         self.sync_toolbar_control_heights()
 
-    def apply_native_style(self):
-        """Use baseline native styling only when x2.0 is not active."""
-        if KERNEL_MODULES_THEME_EXPERIMENT:
-            return
-        self.setStyleSheet(
-            "QToolButton::menu-indicator { image: none; width: 0px; }"
-        )
-
     # ---------- Printing / Help ----------
     def show_properties_dialog(self):
         """Show file and plain-text document properties without modifying the document."""
@@ -3117,7 +2813,7 @@ QPlainTextEdit:focus {
         search.setAccessibleName("Search keyboard shortcuts")
 
         catalog = self._shortcut_catalog()
-        category = QComboBox(dialog)
+        category = ThemedComboBox(dialog)
         category.setObjectName("keyboardShortcutsMenu")
         category.setAccessibleName("Shortcut menu")
         category.addItems(["All", *catalog.keys()])
@@ -3151,6 +2847,7 @@ QPlainTextEdit:focus {
         rows.sort(key=lambda row: row[1].casefold())
 
         table = QTableWidget(len(rows), 2, dialog)
+        dialog.table = table
         table.setAlternatingRowColors(True)
         table.setHorizontalHeaderLabels(["Command", "Shortcut"])
         table.horizontalHeader().setStretchLastSection(True)
@@ -3228,11 +2925,10 @@ QPlainTextEdit:focus {
         if details is None:
             return
 
-        link_hex = (
-            "#0000ff"
-            if self.application_theme == "light"
-            else "#7777ff"
-        )
+        retro = self.retro_theme and self.retro_theme_available
+        dark = self.application_theme == "dark"
+        link_hex = ("#7777ff" if dark else "#0000ff") if retro else (
+            "#9cdcfe" if dark else "#0b64a0")
         link_style = f"color:{link_hex};"
         configuration_path = html.escape(str(self.config_file))
 
@@ -3241,11 +2937,11 @@ QPlainTextEdit:focus {
             "https://github.com/brunonlinespace/nuxpad</a><br>"
             "Built with Python and PyQt6.<br>"
             f"<b>Configuration:</b> {configuration_path}<br><br>"
-            f'Copyright © 2026 <a style="{link_style}" '
+            f'Copyright © 2026 Bruno Machado (<a style="{link_style}" '
             'href="https://github.com/brunonlinespace/">'
-            "Bruno Machado</a><br>"
+            "brunonlinespace</a>)<br>"
             "Licensed under the GNU General Public License v3 or later.<br>"
-            f'Themes: <a style="{link_style}" '
+            f'Retro appearance: <a style="{link_style}" '
             'href="https://github.com/grassmunk/chicago95">Chicago95</a>, '
             f'<a style="{link_style}" '
             'href="https://github.com/thesquash/gtk-theme-raleigh">Raleigh</a>.'
@@ -3999,6 +3695,11 @@ QPlainTextEdit:focus {
 
     def closeEvent(self, event):
         if self.check_save_changes():
+            self._closing = True
+            self._shell_theme_timer.stop()
+            OPEN_WINDOWS.discard(self)
+            if not OPEN_WINDOWS:
+                uninstall_dialog_theme_filter()
             event.accept()
         else:
             event.ignore()
@@ -4012,11 +3713,6 @@ def main():
     configure_platform_identity()
 
     app = QApplication(sys.argv)
-    app.setProperty(
-        "nuxpad_original_style",
-        app.style().objectName(),
-    )
-    app.setProperty("nuxpad_original_palette", QPalette(app.palette()))
     app.setProperty("nuxpad_original_font", QFont(app.font()))
     app.setApplicationName(APP_NAME)
     app.setApplicationDisplayName(APP_NAME)
@@ -4046,7 +3742,10 @@ def main():
     if smoke_test:
         QTimer.singleShot(250, app.quit)
 
-    status = app.exec()
+    try:
+        status = app.exec()
+    finally:
+        uninstall_dialog_theme_filter()
     if smoke_test and status == 0:
         print("GUI smoke test passed.", flush=True)
     return status

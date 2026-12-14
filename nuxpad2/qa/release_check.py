@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static/source release gate for Nuxpad 2.3.4."""
+"""Static/source release gate for Nuxpad 2.4.0."""
 
 from __future__ import annotations
 
@@ -7,16 +7,16 @@ import hashlib
 import json
 import re
 import sys
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 PROGRAM_ROOT = PROJECT_ROOT / "nuxpad2"
 SOURCE = PROGRAM_ROOT / "source" / "nuxpad.py"
+APPEARANCE = PROGRAM_ROOT / "source" / "appearance.py"
 SOURCE_MANIFEST = PROGRAM_ROOT / "SOURCE_MANIFEST.sha256"
 COMPONENT_MANIFEST = PROJECT_ROOT / "suite-pythoine-component.json"
 
-EXPECTED_VERSION = "2.3.4"
+EXPECTED_VERSION = "2.4.0"
 EXPECTED_FILES_AT_ROOT = {"README.md", "main.py", "suite-pythoine-component.json", "nuxpad2"}
 
 
@@ -74,17 +74,11 @@ def check_structure() -> None:
         COMPONENT_MANIFEST,
         PROGRAM_ROOT / "__init__.py",
         SOURCE,
+        APPEARANCE,
         PROGRAM_ROOT / "requirements.txt",
         PROGRAM_ROOT / "identity.json",
-        PROGRAM_ROOT / "packaging/fedora/build-appimage.sh",
-        PROGRAM_ROOT / "packaging/pyinstaller/build-requirements.txt",
-        PROGRAM_ROOT / "packaging/pyinstaller/nuxpad.spec",
-        PROGRAM_ROOT / "packaging/appimage/AppRun",
-        PROGRAM_ROOT / "packaging/appimage/io.github.brunonlinespace.nuxpad.desktop",
-        PROGRAM_ROOT / "packaging/appimage/io.github.brunonlinespace.nuxpad.metainfo.xml",
-        PROGRAM_ROOT / "windows/build-windows-portable.ps1",
-        PROGRAM_ROOT / "assets/themes/kernel-modules-dark.qss",
-        PROGRAM_ROOT / "assets/themes/kernel-modules-light.qss",
+        PROGRAM_ROOT / "assets/themes/linspectacles-dark.qss",
+        PROGRAM_ROOT / "assets/themes/linspectacles-light.qss",
         PROGRAM_ROOT / "assets/themes/editor-canvas-dark.qss",
         PROGRAM_ROOT / "assets/themes/editor-canvas-light.qss",
         PROGRAM_ROOT / "assets/themes/editor-canvas-white-on-black.qss",
@@ -96,7 +90,7 @@ def check_structure() -> None:
         PROGRAM_ROOT / "assets/themes/editor-canvas-green-on-dark-green.qss",
         PROGRAM_ROOT / "assets/themes/editor-canvas-salmon-on-red-brown.qss",
         PROGRAM_ROOT / "assets/themes/chicago95/chicago95.qss",
-        PROGRAM_ROOT / "assets/themes/chicago95/chicago95-dark.qss",
+        PROGRAM_ROOT / "assets/themes/raleigh-dark/raleigh-dark.qss",
         PROGRAM_ROOT / "assets/themes/chicago95/ATTRIBUTION.md",
         PROGRAM_ROOT / "assets/themes/chicago95/CHICAGO95-CREDITS",
         PROGRAM_ROOT / "assets/themes/raleigh-dark/ATTRIBUTION.md",
@@ -136,7 +130,7 @@ def check_identity() -> None:
 
 
 def check_source() -> None:
-    text = SOURCE.read_text(encoding="utf-8")
+    text = APPEARANCE.read_text(encoding="utf-8") + "\n" + SOURCE.read_text(encoding="utf-8")
     required = [
         'APP_NAME = "Nuxpad 2"',
         f'APP_VERSION = "{EXPECTED_VERSION}"',
@@ -207,7 +201,7 @@ def check_source() -> None:
         edit_menu.find('menu, "Replace…"'),
     )
     if any(position < 0 for position in edit_order) or edit_order != tuple(sorted(edit_order)):
-        fail("Edit menu order does not match the 2.3.4 contract")
+        fail("Edit menu order does not match the 2.3.5 contract")
     if 'menu, "List", self.insert_bullet_point, QKeySequence("Ctrl+L")' not in edit_menu:
         fail("Edit List live menu action is missing")
     if 'menu, "Symbols…", self.show_symbols_popup, QKeySequence("Shift+F5")' not in edit_menu:
@@ -256,7 +250,7 @@ def check_source() -> None:
         view_menu.find('menu.addMenu("App Drag-and-Drop")'),
     )
     if any(position < 0 for position in view_order) or view_order != tuple(sorted(view_order)):
-        fail("View lower-block order does not match the 2.3.4 contract")
+        fail("View lower-block order does not match the 2.3.5 contract")
 
     expected_layout_labels = (
         '1: "Toolbar Top / Find Bottom"',
@@ -271,7 +265,7 @@ def check_source() -> None:
         fail("Editor Layout Ctrl+1..4 shortcut binding is missing")
 
     apply_layout_start = text.find("    def apply_layout_mode(self):")
-    apply_layout_end = text.find("    def apply_native_style(", apply_layout_start)
+    apply_layout_end = text.find("    def show_properties_dialog(", apply_layout_start)
     apply_layout = text[apply_layout_start:apply_layout_end]
     if "split = self.layout_mode in (1, 3)" not in apply_layout:
         fail("Editor Layout mode mapping does not use Find-bottom modes 1 and 3")
@@ -346,8 +340,8 @@ def check_source() -> None:
         fail("Documentation is not opening the bundled source-root README locally")
     if 'Path(__file__).resolve()' not in text or 'parents[2] / "README.md"' not in text:
         fail("source-root README lookup is missing")
-    if 'href="https://github.com/brunonlinespace/">' not in text or "Bruno Machado</a><br>" not in text:
-        fail("Bruno Machado is not linked to brunonlinespace in About")
+    if 'href="https://github.com/brunonlinespace/">' not in text or "brunonlinespace</a>)<br>" not in text:
+        fail("About must link the handle only")
     if '[<a href="https://github.com/brunonlinespace/">' in text:
         fail("standalone brunonlinespace profile link remains in About")
     about_renderer_start = text.find("    def apply_about_link_palette(self):")
@@ -358,7 +352,7 @@ def check_source() -> None:
         else len(text)
     ]
     license_pos = about_renderer.find("Licensed under the GNU General Public License v3 or later.")
-    themes_pos = about_renderer.find("Themes:")
+    themes_pos = about_renderer.find("Retro appearance:")
     if license_pos < 0 or themes_pos < 0 or themes_pos < license_pos:
         fail("About theme credits are not below the licence line")
 
@@ -413,8 +407,8 @@ def check_source() -> None:
         if forbidden in open_block:
             fail(f"Open contains obsolete theme workaround: {forbidden}")
 
-    if "KERNEL_MODULES_THEME_EXPERIMENT = True" not in text:
-        fail("Kernel Modules shell-theme experiment flag is missing")
+    if "KERNEL_MODULES_THEME_EXPERIMENT" in text or "appimage_theme_resources" in text:
+        fail("obsolete shell-theme experiment or legacy engine remains")
     if "def sync_toolbar_control_heights(self):" not in text:
         fail("reusable toolbar/search height normalization is missing")
     if "self.sync_toolbar_control_heights()" not in text:
@@ -449,12 +443,12 @@ def check_source() -> None:
         fail("Find Esc-to-editor behavior is missing")
 
     retro_start = text.find("def apply_retro_theme(window, theme, resources):")
-    retro_end = text.find("def apply_kernel_modules_theme(window, theme):", retro_start)
+    retro_end = text.find("def apply_linspectacles_theme(window, theme):", retro_start)
     retro_block = text[retro_start:retro_end]
     if retro_block.find("window.setFont(retro_font)") < retro_block.find("window.setStyleSheet(stylesheet)"):
         fail("Retro program font is still applied before the runtime QSS switch")
 
-    if "apply_kernel_modules_theme(" not in text:
+    if "apply_linspectacles_theme(" not in text:
         fail("Kernel Modules shell-theme helper is missing")
     if 'self.application_theme = "dark"' not in text:
         fail("shell-theme default is missing")
@@ -480,7 +474,7 @@ def check_source() -> None:
         fail("merged shell-theme dispatcher is missing")
     if "apply_retro_theme(" not in text:
         fail("x1.2 Retro theme helper is missing")
-    if "chicago95_theme_resources()" not in text:
+    if "retro_theme_resources()" not in text:
         fail("x1.2 Retro resource discovery is missing")
     if 'self.setObjectName("editorCanvas")' in text:
         fail("x2.3 editorCanvas object-name intervention was not removed")
@@ -501,13 +495,26 @@ def check_source() -> None:
     ):
         if f'"label": "{label}"' not in text:
             fail(f"Editor Colours preset is missing: {label}")
+    if "def cycle_editor_colour_scheme(self, step):" not in text:
+        fail("Editor Colours cycle helper is missing")
+    if 'QKeySequence("F8")' not in text:
+        fail("F8 Next Editor Colour shortcut is missing")
+    if 'QKeySequence("Shift+F8")' not in text:
+        fail("Shift+F8 Previous Editor Colour shortcut is missing")
+    if 'QAction("Next Editor Colour", self)' not in text:
+        fail("Next Editor Colour menu action is missing")
+    if '"Previous Editor Colour", self' not in text:
+        fail("Previous Editor Colour menu action is missing")
+    if "(current_index + step) % len(scheme_names)" not in text:
+        fail("Editor Colours cycling does not wrap in menu order")
+
     if "def apply_editor_canvas_style(self):" not in text:
         fail("independent editor-canvas helper is missing")
     if 'colour = "#ffffff" if self.application_theme == "dark" else "#202020"' not in text:
         fail("theme-aware icon contrast is missing")
 
-    dark_theme_text = (PROGRAM_ROOT / "assets/themes/kernel-modules-dark.qss").read_text(encoding="utf-8")
-    light_theme_text = (PROGRAM_ROOT / "assets/themes/kernel-modules-light.qss").read_text(encoding="utf-8")
+    dark_theme_text = (PROGRAM_ROOT / "assets/themes/linspectacles-dark.qss").read_text(encoding="utf-8")
+    light_theme_text = (PROGRAM_ROOT / "assets/themes/linspectacles-light.qss").read_text(encoding="utf-8")
     for colour in ("#1e1e1e","#252526","#2d2d2d","#333333","#454545","#007acc","#005999","#094771","#dcdcdc"):
         if colour not in dark_theme_text.lower():
             fail(f"dark authority colour missing: {colour}")
@@ -593,7 +600,7 @@ def check_source() -> None:
             fail(f"light editor canvas colour missing: {colour}")
 
     set_theme_start = text.find("    def set_application_theme(")
-    set_theme_end = text.find("    def effective_appimage_theme(", set_theme_start)
+    set_theme_end = text.find("    def apply_editor_font(", set_theme_start)
     set_theme_block = text[set_theme_start:set_theme_end]
     if "editor_colour_scheme" in set_theme_block or "apply_editor_canvas_style" in set_theme_block:
         fail("application shell theme is coupled to editor canvas")
@@ -602,7 +609,7 @@ def check_source() -> None:
         PROGRAM_ROOT / "assets/themes/chicago95/chicago95.qss"
     ).read_text(encoding="utf-8")
     retro_dark = (
-        PROGRAM_ROOT / "assets/themes/chicago95/chicago95-dark.qss"
+        PROGRAM_ROOT / "assets/themes/raleigh-dark/raleigh-dark.qss"
     ).read_text(encoding="utf-8")
     for marker in ("#c0c0c0", "#000080"):
         if marker not in retro_light.lower():
@@ -615,8 +622,8 @@ def check_source() -> None:
 
     if 'QFont("MS Sans Serif", 11)' not in text:
         fail("x1.2 Retro program-font apparatus was not preserved")
-    if 'app.setProperty("nuxpad_original_palette", QPalette(app.palette()))' not in text:
-        fail("original palette capture for Retro exit is missing")
+    if "window.setPalette(QPalette(application.palette()))" not in text:
+        fail("current host palette restore is missing")
     if 'app.setProperty("nuxpad_original_font", QFont(app.font()))' not in text:
         fail("original font capture for Retro exit is missing")
 
@@ -634,7 +641,7 @@ def check_source() -> None:
         fail("Raleigh incorrectly remains nested under Chicago95")
 
     retro_light = (chicago_root / "chicago95.qss").read_text(encoding="utf-8")
-    retro_dark = (chicago_root / "chicago95-dark.qss").read_text(encoding="utf-8")
+    retro_dark = (raleigh_root / "raleigh-dark.qss").read_text(encoding="utf-8")
 
     def url_targets(qss_text, placeholder, root):
         targets = set()
@@ -648,6 +655,9 @@ def check_source() -> None:
     chicago_qss_targets = url_targets(
         retro_light, "__CHICAGO95_ROOT__", chicago_root
     )
+    shared_chicago_targets = url_targets(retro_dark, "__CHICAGO95_ROOT__", chicago_root)
+    if len(shared_chicago_targets) != 10:
+        fail("unexpected shared Chicago95 artwork count")
     raleigh_qss_targets = url_targets(
         retro_dark, "__RALEIGH_ROOT__", raleigh_root
     )
@@ -657,7 +667,7 @@ def check_source() -> None:
         chicago_root / "original/icons/actions/16/go-previous.png",
     }
 
-    for asset in chicago_qss_targets | chicago_icon_targets | raleigh_qss_targets:
+    for asset in chicago_qss_targets | shared_chicago_targets | chicago_icon_targets | raleigh_qss_targets:
         if not asset.is_file():
             fail(f"referenced Retro asset missing: {asset.relative_to(PROJECT_ROOT)}")
 
@@ -665,12 +675,12 @@ def check_source() -> None:
         chicago_root / "ATTRIBUTION.md",
         chicago_root / "CHICAGO95-CREDITS",
         chicago_root / "chicago95.qss",
-        chicago_root / "chicago95-dark.qss",
-    } | chicago_qss_targets | chicago_icon_targets
+    } | chicago_qss_targets | shared_chicago_targets | chicago_icon_targets
 
     allowed_raleigh = {
         raleigh_root / "ATTRIBUTION.md",
         raleigh_root / "RALEIGH-LICENSE",
+        raleigh_root / "raleigh-dark.qss",
     } | raleigh_qss_targets
 
     actual_chicago = {path for path in chicago_root.rglob("*") if path.is_file()}
@@ -785,10 +795,10 @@ def check_source() -> None:
         fail("window-scoped host appearance helper is missing")
 
     retro_start = text.find("def apply_retro_theme(")
-    retro_end = text.find("\ndef apply_kernel_modules_theme(", retro_start)
+    retro_end = text.find("\ndef apply_linspectacles_theme(", retro_start)
     retro_block = text[retro_start:retro_end]
     kernel_start = retro_end + 1
-    kernel_end = text.find("\n\nclass LineNumberArea", kernel_start)
+    kernel_end = text.find("\ndef _theme_standard_button_icons(", kernel_start)
     kernel_block = text[kernel_start:kernel_end]
 
     for marker in (
@@ -815,10 +825,14 @@ def check_source() -> None:
     constructor_start = text.find("class Nuxpad(QMainWindow):")
     constructor_end = text.find("    # ---------- Preferences ----------", constructor_start)
     constructor_block = text[constructor_start:constructor_end]
-    if "apply_retro_theme(\n                    self," not in constructor_block:
-        fail("constructor does not apply Retro to the Nuxpad window")
-    if "apply_kernel_modules_theme(\n                    self," not in constructor_block:
-        fail("constructor does not apply Kernel theme to the Nuxpad window")
+    if "self.apply_selected_shell_theme()" not in constructor_block:
+        fail("constructor does not apply the selected shell")
+    selected_start = text.index("    def apply_selected_shell_theme(self):")
+    selected_end = text.index("    def _queue_shell_theme_apply(self):", selected_start)
+    selected_block = text[selected_start:selected_end]
+    for helper in ("apply_retro_theme(", "apply_linspectacles_theme("):
+        if helper not in selected_block:
+            fail(f"selected shell helper missing: {helper}")
 
     if "application.topLevelWidgets()" in text:
         fail("x3.11 live-widget freezing mechanism remains")
@@ -830,26 +844,28 @@ def check_source() -> None:
     set_theme_block = text[set_theme_start:set_theme_end]
     if "window.apply_selected_shell_theme()" in set_theme_block:
         fail("Dark/Light still repolishes synchronously inside the Theme menu")
-    if "self._queue_shell_theme_apply()" not in set_theme_block:
+    if "window._queue_shell_theme_apply()" not in set_theme_block:
         fail("Dark/Light does not queue the safe post-menu theme apply")
 
     toggle_start = text.find("    def toggle_retro_theme(self, checked):")
-    toggle_end = text.find("    def apply_selected_shell_theme(", toggle_start)
+    toggle_end = text.find("    def apply_editor_font(", toggle_start)
     toggle_block = text[toggle_start:toggle_end]
     if "window.apply_selected_shell_theme()" in toggle_block:
         fail("Chicago95 toggle still repolishes synchronously inside the Theme menu")
-    if "self._queue_shell_theme_apply()" not in toggle_block:
+    if "window._queue_shell_theme_apply()" not in toggle_block:
         fail("Chicago95 toggle does not queue the safe post-menu theme apply")
 
     queued_start = text.find("    def _queue_shell_theme_apply(self):")
     queued_end = text.find("    def refresh_shell_theme_state(", queued_start)
     queued_block = text[queued_start:queued_end]
     for marker in (
-        "QTimer.singleShot(0, self._apply_queued_shell_theme)",
-        "QApplication.activePopupWidget()",
-        "isinstance(popup, QMenu)",
-        "QTimer.singleShot(10, self._apply_queued_shell_theme)",
-        "window.apply_selected_shell_theme()",
+        "self._shell_theme_timer.start(0)",
+        "QApplication.activePopupWidget() is not None",
+        "self._shell_theme_timer.start(20)",
+        "self.apply_selected_shell_theme()",
+        "self._applying_shell_theme = True",
+        "finally:",
+        "self._applying_shell_theme = False",
     ):
         if marker not in queued_block:
             fail(f"safe deferred theme-switch marker missing: {marker}")
@@ -863,11 +879,12 @@ def check_source() -> None:
         fail("host window restore still creates a transient QStyle")
 
     retro_start = text.find("def apply_retro_theme(")
-    retro_end = text.find("\ndef apply_kernel_modules_theme(", retro_start)
+    retro_end = text.find("\ndef apply_linspectacles_theme(", retro_start)
     retro_block = text[retro_start:retro_end]
     for marker in (
-        'getattr(window, "_nuxpad_retro_style", None)',
-        'window._nuxpad_retro_style = fusion_style',
+        'getattr(application, "_nuxpad_retro_style", None)',
+        'application._nuxpad_retro_style = fusion_style',
+        "fusion_style.setParent(application)",
         "window.setStyle(fusion_style)",
     ):
         if marker not in retro_block:
@@ -893,7 +910,7 @@ def check_source() -> None:
         fail("unstyled About repository anchor remains")
     if 'Copyright © 2026 <a href="https://github.com/brunonlinespace/">' in text:
         fail("unstyled About author anchor remains")
-    if 'Themes: <a href="https://github.com/grassmunk/chicago95">' in text:
+    if 'Retro appearance: <a href="https://github.com/grassmunk/chicago95">' in text:
         fail("unstyled About theme anchor remains")
 
 
@@ -920,7 +937,7 @@ def check_source() -> None:
         fail("Chicago95/Raleigh must remain an independent checkmark toggle")
 
     chicago_light = (PROGRAM_ROOT / "assets/themes/chicago95/chicago95.qss").read_text(encoding="utf-8")
-    chicago_dark = (PROGRAM_ROOT / "assets/themes/chicago95/chicago95-dark.qss").read_text(encoding="utf-8")
+    chicago_dark = (PROGRAM_ROOT / "assets/themes/raleigh-dark/raleigh-dark.qss").read_text(encoding="utf-8")
     for marker in (
         "QMenu::indicator:non-exclusive:checked",
         "QMenu::indicator:exclusive:unchecked",
@@ -954,16 +971,16 @@ def check_source() -> None:
         "**Editor Layout** — mutually exclusive radio choices",
         "**App Drag-and-Drop** — mutually exclusive radio choices",
         "**Editor Colours** — mutually exclusive radio choices",
+        "**Next Editor Colour** — `F8`",
+        "**Previous Editor Colour** — `Shift+F8`",
         "○ Nuxpad Dark",
         "○ Nuxpad Light",
-        "./nuxpad2/packaging/fedora/build-appimage.sh",
         "python3 main.py",
-        "## Current supported build targets",
     ):
         if required_readme not in root_readme:
             fail(f"root README current-contract marker missing: {required_readme}")
 
-    # 2.3.4 selector/readme corrections.
+    # 2.3.5 selector/readme corrections.
     view_start = text.find("    def make_view_menu(self):")
     view_end = text.find("    def open_external_url", view_start)
     view_block = text[view_start:view_end]
@@ -1004,8 +1021,8 @@ def check_source() -> None:
             fail(f"Editor Colours foreground mismatch: {filename}")
 
     for modern_theme in (
-        PROGRAM_ROOT / "assets/themes/kernel-modules-dark.qss",
-        PROGRAM_ROOT / "assets/themes/kernel-modules-light.qss",
+        PROGRAM_ROOT / "assets/themes/linspectacles-dark.qss",
+        PROGRAM_ROOT / "assets/themes/linspectacles-light.qss",
     ):
         if "QMenu::indicator" in modern_theme.read_text(encoding="utf-8"):
             fail(f"modern style invents menu indicator artwork: {modern_theme.name}")
@@ -1052,108 +1069,30 @@ def check_source() -> None:
         fail("portable main.py does not delegate to canonical Nuxpad source")
 
 
-def check_packaging() -> None:
-    builder = (PROGRAM_ROOT / "packaging/fedora/build-appimage.sh").read_text(encoding="utf-8")
-    for fragment in [
-        'APP_VERSION="2.3.4"',
-        'OUTPUT_STEM="Nuxpad"',
-        "Do not run the Nuxpad AppImage builder with sudo/root.",
-        "Validated for Fedora 43/44.",
-        '"$VENV/bin/python" -m pip check',
-        "run_gui_smoke_test \"final AppImage\"",
-        "run_version_smoke_test \"final AppImage\"",
-        "APPIMAGETOOL_SHA256",
-        "Qt PrintSupport was not bundled.",
-        'BUILD_ROOT="${BUILD_ROOT:-$PROGRAM_ROOT/build/',
-    ]:
-        if fragment not in builder:
-            fail(f"builder contract missing: {fragment}")
-    if re.search(r"(?m)^\s*(sudo|dnf|pkexec|su)(?:\s|$)", builder):
-        fail("builder contains privilege-elevation/host-package-install command")
-    if 'install -m 0644 "$PROJECT_ROOT/README.md" "$APPDIR/usr/share/doc/nuxpad/README.md"' not in builder:
-        fail("AppImage does not package the source-root README as Documentation")
+def check_source_tree_trim() -> None:
+    """Ensure repository-local release builders are no longer shipped."""
+    for removed in (PROGRAM_ROOT / "packaging", PROGRAM_ROOT / "windows"):
+        if removed.exists():
+            fail(f"removed build-tool directory is still present: {removed.name}")
 
-    spec_text = (PROGRAM_ROOT / "packaging/pyinstaller/nuxpad.spec").read_text(encoding="utf-8")
-    if '(str(project_root / "README.md"), "."),' not in spec_text:
-        fail("PyInstaller does not bundle the source-root README")
-    if '(str(package_root / "docs" / "README.md"), "."),' in spec_text:
-        fail("PyInstaller still substitutes the internal README for Documentation")
+    public_readme = (PROJECT_ROOT / "README.md").read_text(encoding="utf-8")
+    nested_readme = (PROGRAM_ROOT / "README.md").read_text(encoding="utf-8")
 
-
-    build_requirements = (PROGRAM_ROOT / "packaging/pyinstaller/build-requirements.txt").read_text(encoding="utf-8")
-    if "\\n" in build_requirements:
-        fail("build requirements contains a literal \\n escape instead of a real line break")
-    build_lines = [
-        line.strip() for line in build_requirements.splitlines()
-        if line.strip() and not line.lstrip().startswith("#")
-    ]
-    if build_lines != ["PyInstaller>=6.21,<7"]:
-        fail(f"unexpected PyInstaller build requirements: {build_lines!r}")
-
-    desktop = (PROGRAM_ROOT / "packaging/appimage/io.github.brunonlinespace.nuxpad.desktop").read_text(encoding="utf-8")
-    for line in [
-        "Name=Nuxpad 2",
-        "Exec=nuxpad %F",
-        "Icon=nuxpad",
-        "MimeType=text/plain;text/x-log;",
-    ]:
-        if line not in desktop:
-            fail(f"desktop metadata missing: {line}")
-
-    meta = ET.parse(PROGRAM_ROOT / "packaging/appimage/io.github.brunonlinespace.nuxpad.metainfo.xml").getroot()
-    if (meta.findtext("id") or "").strip() != "io.github.brunonlinespace.nuxpad":
-        fail("AppStream ID mismatch")
-    developer = meta.find("developer[@id='io.github.brunonlinespace']")
-    if developer is None or (developer.findtext("name") or "").strip() != "Bruno Machado":
-        fail("AppStream developer metadata missing")
-    releases = meta.findall("./releases/release")
-    if len(releases) != 1 or releases[0].attrib.get("version") != EXPECTED_VERSION:
-        fail("AppStream release feed must contain current release only")
-    if releases[0].attrib.get("date") != "2026-11-26":
-        fail("AppStream current release date is missing or incorrect")
-    urls = {node.attrib.get("type"): (node.text or "").strip() for node in meta.findall("url")}
-    if urls.get("homepage") != "https://github.com/brunonlinespace/nuxpad":
-        fail("AppStream homepage URL mismatch")
-    if urls.get("bugtracker") != "https://github.com/brunonlinespace/nuxpad/issues":
-        fail("AppStream bugtracker URL mismatch")
-    description = (meta.findtext("./description/p") or "").strip()
-    if len(description) < 100:
-        fail("AppStream first description paragraph is too short")
-
-    windows = (PROGRAM_ROOT / "windows/build-windows-portable.ps1").read_text(encoding="utf-8")
-    if '$Version = "2.3.4"' not in windows:
-        fail("Windows builder version mismatch")
-    if 'Join-Path $ProjectRoot "main.py"' not in windows:
-        fail("Windows builder is not using portable main.py")
-    if 'Copy-Item -LiteralPath (Join-Path $ProjectRoot "README.md")' not in windows:
-        fail("Windows portable package does not include the source-root README")
-    if '$PackageDocs = Join-Path $PackageDir "docs"' in windows:
-        fail("Windows portable package still creates a visible docs directory")
-    for internal_doc in (
-        '"--add-data", "$($ProgramRoot)\\LICENSE;."',
-        '"--add-data", "$($ProgramRoot)\\docs\\CROSS_PLATFORM_ARCHITECTURE.md;docs"',
-        '"--add-data", "$($ProgramRoot)\\docs\\RELEASE_NOTES.md;docs"',
-    ):
-        if internal_doc not in windows:
-            fail(f"Windows internal documentation bundle missing: {internal_doc}")
-    cleanup = 'Remove-Item -LiteralPath $BuildRoot -Recurse -Force'
-    if windows.count(cleanup) < 2:
-        fail("Windows builder does not clean the temporary build workspace after success")
-    cleanup_pos = windows.rfind(cleanup)
-    build_info_pos = windows.find('Set-Content -LiteralPath $BuildInfo -Encoding UTF8')
-    if cleanup_pos < build_info_pos:
-        fail("Windows successful-build cleanup occurs before final build records")
-
-    windows_readme = (PROGRAM_ROOT / "windows/README.md").read_text(encoding="utf-8")
     for marker in (
-        "Set-ExecutionPolicy -Scope Process Bypass",
-        "-SkipSmokeTest",
-        "-PythonCommand",
-        "no visible root-level `docs\\` folder",
-        "left in place for diagnosis",
+        "nuxpad2/packaging/",
+        "nuxpad2\\windows\\",
+        "build-windows-portable.ps1",
+        "## Building the Linux AppImage",
+        "## Building the Windows portable package",
+        "## Current supported build targets",
     ):
-        if marker not in windows_readme:
-            fail(f"Windows README instruction missing: {marker}")
+        if marker in public_readme:
+            fail(f"public README still advertises removed local build tooling: {marker}")
+
+    for marker in ("nuxpad2/packaging", "nuxpad2/windows", "## Packaging"):
+        if marker in nested_readme:
+            fail(f"nested README still advertises removed local build tooling: {marker}")
+
 
 
 def check_manifest() -> None:
@@ -1172,7 +1111,7 @@ def main() -> int:
     check_structure()
     check_identity()
     check_source()
-    check_packaging()
+    check_source_tree_trim()
     check_manifest()
     print(f"PASS: Nuxpad 2 {EXPECTED_VERSION} source release gate")
     return 0

@@ -1,9 +1,9 @@
-# Nuxpad 2.3.4 — Final QA Checklist
+# Nuxpad 2.4.0 — Final QA Checklist
 
 ## Launch and configuration
 
 - [ ] Launch from source on the primary Fedora test system
-- [ ] Confirm About shows version 2.3.4
+- [ ] Confirm About shows version 2.4.0
 - [ ] Confirm configuration is written to:
       `~/.config/brunonlinespace/nuxpad2/nuxpad.json`
 - [ ] Confirm migration from older configuration locations
@@ -38,6 +38,8 @@
 - [ ] Cut / Copy / Paste / Select All
 - [ ] List: Ctrl+L
 - [ ] Symbols…: Shift+F5
+- [ ] Next Editor Colour: F8
+- [ ] Previous Editor Colour: Shift+F8
 - [ ] Rename: F2
 - [ ] Date + Time: F5
 - [ ] Date Only: Ctrl+;
@@ -126,8 +128,33 @@
 - [ ] No known crash
 - [ ] No known data-loss bug
 - [ ] README updated
+- [ ] `nuxpad2/packaging/` is absent from the source tree
+- [ ] `nuxpad2/windows/` is absent from the source tree
 - [ ] CHANGELOG updated
 - [ ] GPLv3 licence included
 - [ ] AppImage built
 - [ ] AppImage SHA-256 generated
 - [ ] GitHub release draft prepared
+
+## 2.3.6 technical theme convergence
+
+- [ ] Switch all four appearances repeatedly on both light and dark host desktops.
+- [ ] Change host font and palette while Nuxpad is open; verify shell refresh without changing editor font or colours.
+- [ ] Open About, Replace and Keyboard Shortcuts; switch theme and verify live dialog appearance.
+- [ ] Verify native file, font and print choosers are unchanged.
+- [ ] Switch appearances with several windows open; close the initiating window before its queued refresh.
+- [ ] Cancel an unsaved close and verify subsequent theme changes still work.
+- [ ] Close the last window after repeated Retro/Modern switching; verify clean exit.
+
+## 2.3.7 visual theme convergence
+
+- [ ] Verify shortcut selector popup, disabled entries and Retro bevels in all four appearances.
+- [ ] Verify alternating row palette, standard button icons and About links after live appearance switches.
+- [ ] Verify Go To Line spin-box inner editor and unchanged document behaviour.
+- [ ] Confirm only the author handle is linked, and Retro appearance replaces Themes.
+
+## 2.4.0 architecture
+
+- [ ] Verify source and bundled launchers load the shared appearance module and all renamed stylesheets.
+- [ ] Repeat all 2.3.6 and 2.3.7 live theme checks after extraction.
+- [ ] Confirm all ten Editor Colours and document operations are unchanged.

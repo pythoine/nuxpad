@@ -1,4 +1,4 @@
-# Nuxpad 2.3.4
+# Nuxpad 2.4.0
 
 **Friendly. Fast. Focused.**
 
@@ -14,7 +14,7 @@ suite-pythoine-component.json
 nuxpad2/
 ```
 
-`main.py` is the canonical source-portable entrypoint. The application implementation, assets, documentation, QA and platform packaging live beneath `nuxpad2/`.
+`main.py` is the canonical source-portable entrypoint. The application implementation, assets, documentation and QA live beneath `nuxpad2/`.
 
 ## Configuration
 
@@ -28,18 +28,4 @@ Windows:
 
 ```text
 %APPDATA%\brunonlinespace\Nuxpad2\nuxpad.json
-```
-
-## Packaging
-
-The Fedora AppImage builder is:
-
-```text
-nuxpad2/packaging/fedora/build-appimage.sh
-```
-
-The Windows portable builder is:
-
-```text
-nuxpad2/windows/build-windows-portable.ps1
 ```

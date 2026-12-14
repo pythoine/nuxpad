@@ -1,9 +1,10 @@
 # Nuxpad 2 cross-platform architecture
 
-Nuxpad 2.3.4 uses one shared PyQt6 application implementation:
+Nuxpad 2.4.0 uses a shared PyQt6 application and appearance implementation:
 
 ```text
 nuxpad2/source/nuxpad.py
+nuxpad2/source/appearance.py
 ```
 
 The project-root `main.py` is the canonical Portable entrypoint on every platform.
@@ -20,4 +21,4 @@ Windows preferences:
 %APPDATA%\brunonlinespace\Nuxpad2\nuxpad.json
 ```
 
-Linux AppImage-specific themes remain isolated to the AppImage runtime. Source-portable Linux and Windows continue to use the host Qt style.
+The same four window-scoped shell appearances are used on Linux and Windows, including bundled runtimes. The historical Breeze-only AppImage theme engine is retired; AppImage resource lookup and host-process environment handling remain supported. Native choosers remain host-native.

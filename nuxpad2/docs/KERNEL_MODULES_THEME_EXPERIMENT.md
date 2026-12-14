@@ -1,5 +1,7 @@
 # Nuxpad 2.3.4 — merged modern + Retro theme experiment
 
+> Historical development record. The experimental flag was retired in 2.4.0; current architecture and resource paths are described in CROSS_PLATFORM_ARCHITECTURE.md.
+
 x3.0 merges x2.6 with the Chicago95/Raleigh apparatus from x1.2.
 
 ## Default

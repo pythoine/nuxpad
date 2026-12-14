@@ -1,5 +1,36 @@
 # Changelog
 
+## 2.4.0
+
+- Extract the window-scoped shell, shared theme controls, resource lookup and window registry into `source/appearance.py`.
+- Rename the LinSpectacles stylesheets and relocate Raleigh Dark beside its own assets; document shared Chicago95 artwork.
+- Retire the unreachable experimental flag and Breeze-only engine while retaining active portable/AppImage resource discovery and host-environment support.
+- Preserve editor colours, layout, rendering, appearance declarations and original artwork.
+
+## 2.3.7
+
+- Align the Keyboard Shortcuts selector popup and Retro bevels with Beespector 1.0.0, including disabled entry contrast.
+- Reinforce shortcut-table alternating-row palettes and standard dialog icon contrast.
+- Match About link colours to the four shell appearances; link only brunonlinespace in the author credit and label theme credits Retro appearance.
+- Avoid redundant inner spin-box editor borders in app input dialogs.
+- Preserve editor behaviour, original artwork and existing resource organisation.
+
+## 2.3.6
+
+- Apply explicit window-scoped modern palettes and preserve the existing QSS.
+- Own the shared Retro Fusion style at application level.
+- Apply shell palette, style and font to app dialogues, including those already open; exclude native file, font and print choosers.
+- Use per-window deferred theme timers with popup, recursion and accepted-close guards; refresh the current host palette/font on appearance changes.
+- Preserve all editor colours, F8 cycling, theme assets, launchers and existing layouts. Dialog icon recolouring, combo-box refinements and architectural consolidation remain deferred.
+
+## 2.3.5
+
+- Add **F8** to cycle forward through Editor Colours and **Shift+F8** to cycle backward, with wraparound in the existing menu order.
+- Add **Next Editor Colour** and **Previous Editor Colour** inside **View → Editor Colours**, so the live Keyboard Shortcuts dialog discovers both bindings automatically.
+- Remove the repository-local `nuxpad2/packaging/` and `nuxpad2/windows/` build-tool directories because release builds are now handled centrally elsewhere.
+- Remove the corresponding local build instructions and build-target section from the public README, and remove the packaging section from `nuxpad2/README.md`.
+- No editor-engine, file-handling, theme-colour, About, printing, search/replace, native-dialog, or unrelated UI behaviour changes.
+
 ## 2.3.4
 
 - Give the non-Retro **Keyboard Shortcuts** dialog dialog-specific Dark/Light styling aligned to the LinSpectacles Kernel Modules 1.0.5-exp1 authority for the shared controls, while deliberately retaining Nuxpad's existing font face.

@@ -1,6 +1,6 @@
 {
   "id": "nuxpad",
-  "name": "Nuxpad 2",
+  "name": "Nuxpad",
   "description": "A lightweight general-purpose text editor.",
   "component_kind": "editor",
   "extensions": [
@@ -16,7 +16,7 @@
   "icon": "nuxpad2/assets/icons/nuxpad.png",
   "version": "2.4.0",
   "publisher": "brunonlinespace",
-  "repository": "https://github.com/brunonlinespace/nuxpad",
+  "repository": "https://github.com/pythoine/nuxpad",
   "desktop_id": "io.github.brunonlinespace.nuxpad",
   "tagline": "Friendly. Fast. Focused.",
   "publisher_id": "brunonlinespace",

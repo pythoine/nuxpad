@@ -1,6 +1,6 @@
-# Nuxpad 2 cross-platform architecture
+# Nuxpad cross-platform architecture
 
-Nuxpad 2.4.0 uses a shared PyQt6 application and appearance implementation:
+Nuxpad 2.4.2 uses a shared PyQt6 application and appearance implementation:
 
 ```text
 nuxpad2/source/nuxpad.py

@@ -14,7 +14,8 @@
     "main.py"
   ],
   "icon": "nuxpad2/assets/icons/nuxpad.png",
-  "version": "2.4.0",
+  "version": "2.4.2",
+  "release_date": "2026-12-25",
   "publisher": "brunonlinespace",
   "repository": "https://github.com/pythoine/nuxpad",
   "desktop_id": "io.github.brunonlinespace.nuxpad",
@@ -24,5 +25,27 @@
     "routing": true,
     "open": true,
     "create": true
+  },
+  "appstream_id": "io.github.brunonlinespace.nuxpad",
+  "project_license": "GPL-3.0-or-later",
+  "metadata_license": "CC0-1.0",
+  "desktop_categories": [
+    "Utility",
+    "TextEditor"
+  ],
+  "mime_types": [
+    "text/plain",
+    "text/x-log"
+  ],
+  "startup_wm_class": "nuxpad",
+  "summary": "Friendly, fast and focused plain-text editor",
+  "packaging_requirements": {
+    "smoke_probe": {
+      "args": [
+        "--nuxpad-smoke-test"
+      ],
+      "expected": "GUI smoke test passed.",
+      "timeout": 30
+    }
   }
 }

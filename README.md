@@ -2,19 +2,19 @@
   <a href="https://github.com/brunonlinespace/nuxpad">
     <img
       src="nuxpad2/assets/icons/nuxpad-about.png"
-      alt="Nuxpad 2"
+      alt="Nuxpad"
       width="256"
     >
   </a>
 </p>
 
-# Nuxpad 2
+# Nuxpad
 
 **Friendly. Fast. Focused.**
 
-Nuxpad 2 is a lightweight plain-text editor for Linux and Windows, built with Python and PyQt6 from one shared source. It focuses on ordinary text files, fast editing, straightforward navigation, and careful preservation of file encoding and line endings without introducing a private document format.
+Nuxpad is a lightweight plain-text editor for Linux and Windows, built with Python and PyQt6 from one shared source. It focuses on ordinary text files, fast editing, straightforward navigation, and careful preservation of file encoding and line endings without introducing a private document format.
 
-Current release: **2.4.0**
+Current release: **2.4.2**
 
 Repository: <https://github.com/brunonlinespace/nuxpad>
 
@@ -129,7 +129,7 @@ The main editing surface also keeps the dedicated **`• List`** and **`† Symb
 - **Keyboard Shortcuts**
 - **GitHub Repository**
 - **Raise an Issue**
-- **About Nuxpad 2**
+- **About Nuxpad**
 
 
 ## Search and replace
@@ -372,13 +372,13 @@ That limited scope is intentional: Nuxpad is meant to remain a small editor for 
 
 ## License
 
-Nuxpad 2 is licensed under the **GNU General Public License v3.0 or later**.
+Nuxpad is licensed under the **GNU General Public License v3.0 or later**.
 
 See `LICENSE` for the complete licence text.
 
 ## Links
 
-- Nuxpad 2: <https://github.com/brunonlinespace/nuxpad>
+- Nuxpad: <https://github.com/brunonlinespace/nuxpad>
 - GitHub profile: <https://github.com/brunonlinespace/>
 
 Copyright © 2026 Bruno Machado.

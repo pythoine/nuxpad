@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "component_id": "nuxpad",
-  "name": "Nuxpad 2",
+  "name": "Nuxpad",
   "developer": "brunonlinespace",
   "package": "nuxpad2",
   "executable": "nuxpad",

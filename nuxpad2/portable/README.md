@@ -1,4 +1,4 @@
-# Nuxpad 2 source-portable format
+# Nuxpad source-portable format
 
 The canonical Portable entrypoint is the project-root `main.py`.
 

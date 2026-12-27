@@ -1,1 +1,1 @@
-"""Nuxpad 2 application source."""
+"""Nuxpad application source."""

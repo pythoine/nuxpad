@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.4.2
+
+- Declare the release date in the component manifest for native AppStream validation by Universal AppImage Factory 10X-05, without a build-time date argument.
+- Advance version and integrity/QA records only; no runtime behaviour, appearance, identity or Suite compatibility changes.
+
+## 2.4.1
+
+- Use the public name Nuxpad while preserving technical IDs, package and configuration paths.
+- Add dependency-free root version reporting and preserve normal argument forwarding and exit status.
+- Complete universal distribution metadata and declare the existing smoke probe; retain the existing desktop and AppStream identities.
+- Move the unchanged GPL text to root LICENSE and use canonical root-relative checksum paths.
+- Preserve application behaviour, themes, resources, and Suite Pythoine compatibility requirements.
+
 ## 2.4.0
 
 - Extract the window-scoped shell, shared theme controls, resource lookup and window registry into `source/appearance.py`.

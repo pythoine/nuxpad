@@ -5,7 +5,7 @@
 #
 # GPLv3-or-later
 #
-# Version: 2.4.0
+# Version: 2.4.2
 # ==============================================================================
 
 import codecs
@@ -69,8 +69,8 @@ else:
         install_dialog_theme_filter, uninstall_dialog_theme_filter, ThemedComboBox,
     )
 
-APP_NAME = "Nuxpad 2"
-APP_VERSION = "2.4.0"
+APP_NAME = "Nuxpad"
+APP_VERSION = "2.4.2"
 MAX_SEARCH_MATCHES = 10_000
 MAX_FILE_SIZE = 25 * 1024 * 1024  # 25 MiB responsiveness limit
 
@@ -1448,7 +1448,7 @@ class Nuxpad(QMainWindow):
         menu.addSeparator()
 
         self.add_menu_action(
-            menu, "About Nuxpad 2", self.show_about_dialog, None,
+            menu, "About Nuxpad", self.show_about_dialog, None,
             "help-about", QStyle.StandardPixmap.SP_MessageBoxInformation,
         )
         # A native QMenuBar is required for KDE's global menu integration.

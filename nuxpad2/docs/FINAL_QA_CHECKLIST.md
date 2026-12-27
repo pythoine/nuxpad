@@ -1,9 +1,9 @@
-# Nuxpad 2.4.0 — Final QA Checklist
+# Nuxpad 2.4.2 — Final QA Checklist
 
 ## Launch and configuration
 
 - [ ] Launch from source on the primary Fedora test system
-- [ ] Confirm About shows version 2.4.0
+- [ ] Confirm About shows version 2.4.2
 - [ ] Confirm configuration is written to:
       `~/.config/brunonlinespace/nuxpad2/nuxpad.json`
 - [ ] Confirm migration from older configuration locations

@@ -1,6 +1,6 @@
-# Nuxpad 2 feature-freeze status
+# Nuxpad feature-freeze status
 
-Nuxpad 2.4.0 preserves the established plain-text editor workflow and the accepted 2.3.x interface, theme, and packaging architecture.
+Nuxpad 2.4.2 preserves the established plain-text editor workflow and the accepted 2.3.x interface, theme, and packaging architecture.
 
 The 2.3.0–2.3.5 work is limited to the approved changes below:
 

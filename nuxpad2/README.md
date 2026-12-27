@@ -1,8 +1,8 @@
-# Nuxpad 2.4.0
+# Nuxpad 2.4.2
 
 **Friendly. Fast. Focused.**
 
-Nuxpad 2 is a lightweight cross-platform plain-text editor built with Python and PyQt6.
+Nuxpad is a lightweight cross-platform plain-text editor built with Python and PyQt6.
 
 ## Portable source layout
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static/source release gate for Nuxpad 2.4.0."""
+"""Static/source release gate for Nuxpad 2.4.2."""
 
 from __future__ import annotations
 
@@ -16,8 +16,8 @@ APPEARANCE = PROGRAM_ROOT / "source" / "appearance.py"
 SOURCE_MANIFEST = PROGRAM_ROOT / "SOURCE_MANIFEST.sha256"
 COMPONENT_MANIFEST = PROJECT_ROOT / "suite-pythoine-component.json"
 
-EXPECTED_VERSION = "2.4.0"
-EXPECTED_FILES_AT_ROOT = {"README.md", "main.py", "suite-pythoine-component.json", "nuxpad2"}
+EXPECTED_VERSION = "2.4.2"
+EXPECTED_FILES_AT_ROOT = {"README.md", "LICENSE", "main.py", "suite-pythoine-component.json", "nuxpad2"}
 
 
 def fail(message: str) -> None:
@@ -45,7 +45,7 @@ def inventory() -> dict[str, str]:
             continue
         if rel == Path("nuxpad2/SOURCE_MANIFEST.sha256"):
             continue
-        records[f"./{rel.as_posix()}"] = sha256(path)
+        records[rel.as_posix()] = sha256(path)
     return records
 
 
@@ -70,6 +70,7 @@ def check_structure() -> None:
         fail(f"portable root mismatch: {sorted(actual)!r}")
     required = [
         PROJECT_ROOT / "README.md",
+        PROJECT_ROOT / "LICENSE",
         PROJECT_ROOT / "main.py",
         COMPONENT_MANIFEST,
         PROGRAM_ROOT / "__init__.py",
@@ -105,14 +106,23 @@ def check_identity() -> None:
     component = json.loads(COMPONENT_MANIFEST.read_text(encoding="utf-8"))
     expected = {
         "id": "nuxpad",
-        "name": "Nuxpad 2",
+        "name": "Nuxpad",
         "component_kind": "editor",
         "extensions": [".txt", ".log", ".ini", ".cfg", ".conf"],
         "portable_command": ["main.py"],
         "version": EXPECTED_VERSION,
+        "release_date": "2026-12-25",
         "publisher_id": "brunonlinespace",
-        "repository": "https://github.com/brunonlinespace/nuxpad",
+        "repository": "https://github.com/pythoine/nuxpad",
         "desktop_id": "io.github.brunonlinespace.nuxpad",
+        "appstream_id": "io.github.brunonlinespace.nuxpad",
+        "project_license": "GPL-3.0-or-later",
+        "metadata_license": "CC0-1.0",
+        "desktop_categories": ["Utility", "TextEditor"],
+        "mime_types": ["text/plain", "text/x-log"],
+        "startup_wm_class": "nuxpad",
+        "packaging_requirements": {"smoke_probe": {"args": ["--nuxpad-smoke-test"],
+            "expected": "GUI smoke test passed.", "timeout": 30}},
         "tagline": "Friendly. Fast. Focused.",
         "capabilities": {"routing": True, "open": True, "create": True},
     }
@@ -121,6 +131,8 @@ def check_identity() -> None:
             fail(f"component manifest mismatch for {key}: {component.get(key)!r}")
 
     identity = json.loads((PROGRAM_ROOT / "identity.json").read_text(encoding="utf-8"))
+    if identity.get("name") != "Nuxpad":
+        fail("identity display name mismatch")
     if identity.get("component_id") != "nuxpad":
         fail("identity component ID mismatch")
     if identity.get("package") != "nuxpad2":
@@ -132,7 +144,7 @@ def check_identity() -> None:
 def check_source() -> None:
     text = APPEARANCE.read_text(encoding="utf-8") + "\n" + SOURCE.read_text(encoding="utf-8")
     required = [
-        'APP_NAME = "Nuxpad 2"',
+        'APP_NAME = "Nuxpad"',
         f'APP_VERSION = "{EXPECTED_VERSION}"',
         '<b>Friendly. Fast. Focused.</b>',
         'app.setDesktopFileName("io.github.brunonlinespace.nuxpad")',
@@ -374,7 +386,7 @@ def check_source() -> None:
         '"Keyboard Shortcuts"',
         '"GitHub Repository"',
         '"Raise an Issue"',
-        '"About Nuxpad 2"',
+        '"About Nuxpad"',
     )
     positions = [help_block.find(item) for item in expected_help_order]
     if any(position < 0 for position in positions) or positions != sorted(positions):
@@ -1049,8 +1061,8 @@ def check_source() -> None:
     help_start = text.find("    def make_help_menu(self):")
     help_end = text.find("    def bind_shortcuts(self):", help_start)
     help_block = text[help_start:help_end]
-    if 'menu, "About Nuxpad 2", self.show_about_dialog' not in help_block:
-        fail("Help menu About entry is not labelled About Nuxpad 2")
+    if 'menu, "About Nuxpad", self.show_about_dialog' not in help_block:
+        fail("Help menu About entry is not labelled About Nuxpad")
 
     about_start = text.find("    def show_about_dialog(self):")
     about_end = text.find("    # ---------- Files ----------", about_start)
@@ -1065,6 +1077,12 @@ def check_source() -> None:
         fail("old undersized About width-only geometry remains")
 
     main_text = (PROJECT_ROOT / "main.py").read_text(encoding="utf-8")
+    if (PROGRAM_ROOT / "LICENSE").exists():
+        fail("application licence duplicated within program package")
+    if sha256(PROJECT_ROOT / "LICENSE") != "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986":
+        fail("application licence text changed")
+    if sys.platform != "win32" and not (PROJECT_ROOT / "main.py").stat().st_mode & 0o111:
+        fail("root launcher is not executable")
     if "from nuxpad2.source.nuxpad import main" not in main_text:
         fail("portable main.py does not delegate to canonical Nuxpad source")
 
@@ -1113,7 +1131,7 @@ def main() -> int:
     check_source()
     check_source_tree_trim()
     check_manifest()
-    print(f"PASS: Nuxpad 2 {EXPECTED_VERSION} source release gate")
+    print(f"PASS: Nuxpad {EXPECTED_VERSION} source release gate")
     return 0
 
 
